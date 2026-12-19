@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROBABILITY ARENA</title><script src="/socket.io/socket.io.js"></script>
+<style>
+:root{--bg:#0b1022;--panel:#151e39;--line:#2d3a61;--ink:#f4f6ff;--muted:#aab5d4;--gold:#ffcf5a;--cyan:#58d9ee;--pink:#ff668f;--green:#6ee7a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#1c2c57,#0b1022 55%);color:var(--ink);font-family:system-ui,"Noto Sans Thai",sans-serif;min-height:100vh}header{padding:18px 5vw;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff18}h1{font-size:clamp(22px,4vw,36px);margin:0;letter-spacing:1px}h1 span{color:var(--gold)}main{max-width:1050px;margin:28px auto;padding:0 16px}.panel{background:#151e39eF;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 16px 50px #0004;margin-bottom:18px}.hero{text-align:center;padding:35px 20px}.sub{color:var(--muted)}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}input,select{background:#0d1530;color:white;border:1px solid #43527b;border-radius:10px;padding:12px;font:inherit;width:100%}button{border:0;border-radius:12px;padding:12px 18px;font:700 15px inherit;cursor:pointer;background:var(--gold);color:#1a1b24}button.secondary{background:#26365e;color:white;border:1px solid #52638c}button.danger{background:#8b294a;color:white}button:disabled{opacity:.45;cursor:not-allowed}.hidden{display:none!important}.big{font-size:clamp(30px,7vw,56px);font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}.pill{display:inline-block;background:#24365e;border-radius:999px;padding:5px 11px;color:var(--cyan);font-size:13px}.question{font-size:clamp(19px,3vw,27px);font-weight:750;line-height:1.5}.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}.answers button{text-align:left;background:#26365e;color:white;border:1px solid #53668f;min-height:58px}.answers button:hover{border-color:var(--gold)}.answers button:disabled{opacity:.6}.score{font-size:28px;font-weight:900;color:var(--green)}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #ffffff18}th{color:var(--muted)}.rank1{color:var(--gold);font-weight:900}.note{font-size:13px;color:var(--muted);line-height:1.6}.feedback{padding:12px;border-radius:12px;background:#0c1530;margin-top:12px}.music{display:flex;align-items:center;gap:10px}.tag{color:var(--gold)}@media(max-width:560px){.answers{grid-template-columns:1fr}.panel{padding:16px}header{padding:14px 16px}}
+</style></head><body>
+<header><h1>⚡ PROBABILITY <span>ARENA</span></h1><div class="music"><button class="secondary" id="musicBtn">♫ เปิดเพลง</button></div></header>
+<main>
+<section id="home" class="panel hero"><div class="pill">MULTIPLAYER CLASSROOM GAME</div><h2>สนามประลองความน่าจะเป็น</h2><p class="sub">เรียนรู้ • ตอบคำถาม • ชิงคะแนน • ขึ้นอันดับหนึ่ง</p><div class="grid" style="text-align:left;margin-top:25px">
+<div class="panel"><h3>👨‍🏫 สำหรับครูผู้สอน</h3><div class="field"><label>รหัสควบคุมครู</label><input id="pin" value="215246" inputmode="numeric"></div><div class="row" style="margin-top:10px"><div class="field"><label>เวลาแข่งขัน (นาที)</label><input id="duration" type="number" min="1" max="90" value="15"></div><div class="field"><label>จำนวนคำถาม</label><select id="count"><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div></div><button style="margin-top:14px;width:100%" id="create">สร้างห้องแข่งขัน</button></div>
+<div class="panel"><h3>🎮 สำหรับนักเรียน</h3><div class="field"><label>รหัสห้อง</label><input id="roomCode" placeholder="กรอกรหัส 6 หลัก" maxlength="6" inputmode="numeric"></div><div class="field" style="margin-top:10px"><label>ชื่อผู้เล่น</label><input id="playerName" placeholder="ชื่อเล่น / ชื่อ-นามสกุล" maxlength="24"></div><button style="margin-top:14px;width:100%" id="join">เข้าร่วมการแข่งขัน</button></div></div><p class="note">ตัวอย่างรหัสครูเริ่มต้น 215246 — ก่อนใช้งานจริงควรเปลี่ยนผ่านตัวแปรแวดล้อม TEACHER_PIN บนเซิร์ฟเวอร์</p><div id="homeMsg" class="feedback hidden"></div></section>
+<section id="room" class="hidden"><div class="panel"><div class="row" style="justify-content:space-between"><div><div class="pill" id="rolePill">ROOM</div><h2>ห้องแข่งขัน <span class="tag" id="roomNo"></span></h2><p class="sub" id="roomStatus">กำลังรอผู้เล่น</p></div><div style="text-align:right"><div class="sub">เวลาคงเหลือ</div><div class="big" id="clock">--:--</div></div></div><div id="teacherControls" class="row hidden"><button id="start">▶ เริ่มการแข่งขัน</button><button class="danger" id="stop">จบการแข่งขัน</button></div></div>
+<div class="grid"><div class="panel"><h3>🏆 ตารางคะแนนสด</h3><div id="leaderboard"></div></div><div class="panel"><h3>ผู้เล่นในห้อง</h3><div id="players"></div><p class="note">คะแนนจะอัปเดตพร้อมกันทุกอุปกรณ์</p></div></div>
+<div class="panel" id="playPanel"><div class="row" style="justify-content:space-between"><span class="pill" id="level">รอคำถาม</span><span class="score" id="myScore">0 คะแนน</span></div><p class="note" id="progress"></p><p class="question" id="question">ครูจะเริ่มการแข่งขันเมื่อพร้อม</p><div class="answers" id="answers"></div><div id="stealBox" class="field hidden"><label>เลือกคู่แข่งเพื่อชิงคะแนน (เฉพาะข้อยาก)</label><select id="target"></select></div><div class="row"><button id="nextQuestion" class="hidden">ข้อถัดไป ➜</button></div><div id="feedback" class="feedback hidden"></div></div>
+<div class="panel hidden" id="resultPanel"><div class="hero"><div class="big">🏆</div><h2>การแข่งขันสิ้นสุดแล้ว!</h2><p class="sub">สรุปผลการแข่งขันอย่างเป็นทางการ</p></div><div id="finalTable"></div><button class="secondary" onclick="location.reload()" style="margin-top:15px">กลับหน้าหลัก</button></div></section>
+</main>
+<script>
+const socket=io();let room="",role="",me="",state=null,clockInt=null,audio=null,musicOn=false,answered=false;
+const $=id=>document.getElementById(id);
+function msg(t){$("homeMsg").textContent=t;$("homeMsg").classList.remove("hidden")}
+function showRoom(){ $("home").classList.add("hidden");$("room").classList.remove("hidden");$("roomNo").textContent=room;$("rolePill").textContent=role==="teacher"?"TEACHER CONTROL":"PLAYER";if(role==="teacher")$("teacherControls").classList.remove("hidden");}
+$("create").onclick=()=>socket.emit("teacher:create",{pin:$("pin").value,duration:$("duration").value,questionCount:$("count").value},r=>{if(!r.ok)return msg(r.error);room=r.code;role="teacher";showRoom();});
+$("join").onclick=()=>socket.emit("student:join",{code:$("roomCode").value,name:$("playerName").value},r=>{if(!r.ok)return msg(r.error);room=r.code;role="student";showRoom();});
+$("start").onclick=()=>socket.emit("teacher:start",{code:room},r=>{if(r&&!r.ok)alert(r.error)});
+$("stop").onclick=()=>socket.emit("teacher:stop",{code:room});
+$("nextQuestion").onclick=()=>socket.emit("student:next",{code:room},r=>{if(r&&!r.ok)alert(r.error)});
+function render(){
+ if(!state)return;
+ $("roomStatus").textContent=state.status==="waiting"?"กำลังรอครูเริ่มการแข่งขัน":state.status==="running"?"กำลังแข่งขัน": "การแข่งขันสิ้นสุดแล้ว";
+ const list=[...state.players].sort((a,b)=>b.score-a.score);
+ $("leaderboard").innerHTML="<table><tr><th>อันดับ</th><th>ผู้เล่น</th><th>คะแนน</th></tr>"+list.map((p,i)=>`<tr><td class="${i===0?"rank1":""}">${i+1}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td></tr>`).join("")+"</table>";
+ $("players").innerHTML=list.map(p=>`<div style="padding:7px 0;border-bottom:1px solid #ffffff18">${esc(p.name)} <span class="sub">• ${p.score} คะแนน ${p.completed?"• ทำครบแล้ว":""}</span></div>`).join("");
+ const mine=list.find(p=>p.id===me);$("myScore").textContent=(mine?.score||0)+" คะแนน";
+ if(state.question && role==="student"){
+  if(window.currentQ!==state.question.id){window.currentQ=state.question.id;answered=!!state.answered;$("feedback").classList.add("hidden");}
+  else answered=!!state.answered;
+  $("progress").textContent=`ข้อที่ ${state.questionNumber} / ${state.totalQuestions}`;
+  $("level").textContent=state.question.level==="hard"?"🔥 ข้อยาก • 100 คะแนน":"⭐ ข้อง่าย • 50 คะแนน";
+  $("level").style.color=state.question.level==="hard"?"#ff668f":"#6ee7a5";
+  $("question").textContent=state.question.q;
+  $("answers").innerHTML=state.question.o.map((x,i)=>`<button ${answered?"disabled":""} onclick="answer(${i})">${"กขคงจ"[i]}. ${esc(x)}</button>`).join("");
+  $("stealBox").classList.toggle("hidden",state.question.level!=="hard"||answered);
+  $("target").innerHTML=list.filter(p=>p.id!==me).map(p=>`<option value="${p.id}">${esc(p.name)} (${p.score} คะแนน)</option>`).join("");
+  $("nextQuestion").classList.toggle("hidden",!answered);
+  $("nextQuestion").textContent=state.questionNumber>=state.totalQuestions?"จบชุดคำถาม ✓":"ข้อถัดไป ➜";
+ }else if(role==="student"&&state.completed){
+  $("progress").textContent=`ทำครบ ${state.totalQuestions} ข้อแล้ว`;
+  $("level").textContent="ครบทุกข้อแล้ว";
+  $("question").textContent="ยอดเยี่ยม! คุณทำคำถามครบแล้ว รอครูจบการแข่งขันหรือรอหมดเวลา";
+  $("answers").innerHTML="";$("stealBox").classList.add("hidden");$("nextQuestion").classList.add("hidden");
+ }else if(role==="teacher"&&state.status==="running"){
+  $("progress").textContent="นักเรียนแต่ละคนทำคำถามตามลำดับของตนเอง";
+  $("question").textContent="กำลังแข่งขัน — นักเรียนสามารถกดข้อถัดไปได้เอง";
+  $("answers").innerHTML="";$("nextQuestion").classList.add("hidden");
+ }else if(state.status==="waiting"){
+  $("progress").textContent="";
+  $("question").textContent="รอครูเริ่มการแข่งขัน";
+  $("answers").innerHTML="";$("nextQuestion").classList.add("hidden");
+ }
+ if(state.endsAt){clearInterval(clockInt);const tick=()=>{let n=Math.max(0,state.endsAt-Date.now());$("clock").textContent=String(Math.floor(n/60000)).padStart(2,"0")+":"+String(Math.floor(n/1000)%60).padStart(2,"0")};tick();clockInt=setInterval(tick,250)}else $("clock").textContent="--:--";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+window.answer=i=>{if(answered)return;answered=true;$("answers").querySelectorAll("button").forEach(b=>b.disabled=true);socket.emit("answer",{code:room,choice:i,target:$("target").value},r=>{if(!r.ok){$("feedback").textContent=r.error;return} $("feedback").classList.remove("hidden");$("feedback").innerHTML=(r.correct?`<b style="color:#6ee7a5">✓ ตอบถูก! ${r.stolen?`ชิงคะแนนได้ ${r.stolen} คะแนน`:""}</b>`:`<b style="color:#ff668f">✕ ตอบไม่ถูก</b>`)+`<br>${esc(r.explain)}<br><small>ใช้เวลา ${r.elapsed.toFixed(1)} วินาที</small>`;});};
+socket.on("state",s=>{state=s;me=socket.id;render()});
+socket.on("finished",data=>{$("resultPanel").classList.remove("hidden");$("playPanel").classList.add("hidden");$("teacherControls").classList.add("hidden");$("finalTable").innerHTML="<table><tr><th>อันดับ</th><th>ผู้เล่น</th><th>คะแนน</th><th>ถูก</th><th>ผิด</th><th>ชิงได้</th></tr>"+data.ranking.map(p=>`<tr><td>${p.rank}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td><td>${p.correct}</td><td>${p.wrong}</td><td>${p.stolen}</td></tr>`).join("")+"</table>";});
+function audioStart(){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();musicOn=!musicOn;$("musicBtn").textContent=musicOn?"♫ ปิดเพลง":"♫ เปิดเพลง";if(musicOn)musicLoop()}
+let musicTimer=null;function musicLoop(){if(!musicOn)return;const notes=[261.63,329.63,392,523.25,392,329.63];let i=0;const play=()=>{if(!musicOn)return;let o=audio.createOscillator(),g=audio.createGain();o.type="triangle";o.frequency.value=notes[i++%notes.length];g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.045,audio.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.22);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.23);musicTimer=setTimeout(play,240)};play()}
+$("musicBtn").onclick=()=>{if(musicOn){musicOn=false;clearTimeout(musicTimer);$("musicBtn").textContent="♫ เปิดเพลง"}else audioStart()};
+</script></body></html>
